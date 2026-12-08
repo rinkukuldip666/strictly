@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip
+        run: unzip -q strictly.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - name: Generate Android scaffold and restore Strictly files
+        working-directory: strictly
+        run: |
+          mkdir /tmp/keep && cp -r lib pubspec.yaml /tmp/keep/ && cp -r android/app/src/main /tmp/keep/main
+          flutter create --org com.strictly --project-name app --platforms android .
+          cp -r /tmp/keep/lib/. lib/ && cp /tmp/keep/pubspec.yaml pubspec.yaml
+          cp -r /tmp/keep/main/. android/app/src/main/
+      - run: flutter pub get
+        working-directory: strictly
+      - run: flutter build apk --release
+        working-directory: strictly
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strictly-apk
+          path: strictly/build/app/outputs/flutter-apk/app-release.apk
